@@ -1,0 +1,27 @@
+﻿logs_extract.txt — выжимка журналов по инциденту SysUpdateCheck (ВМ WIN11, 24.12.2026)
+Составлено по подтверждённым событиям сессии (скриншоты консоли); полный сырой экспорт
+выполняется на ВМ командой из TIMELINE.md, раздел «Команды сбора улик».
+Формат: Время | Журнал/ID | Содержание
+
+24.12.2026 10:51:51 | Sysmon ID 1  | CommandLine: "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File .\lab_sim.ps1
+24.12.2026 10:51:52 | Sysmon ID 11 | TargetFilename: C:\Users\user\AppData\Local\Temp\__PSScriptPolicyTest_ykobqkyt.syd.ps1
+24.12.2026 10:51:54 | Sysmon ID 11 | TargetFilename: C:\Users\user\AppData\Local\Temp\__PSScriptPolicyTest_nohnmu.fqt.ps1
+24.12.2026 10:51:57 | Sysmon ID 11 | TargetFilename: C:\Users\user\AppData\Local\Temp\__PSScriptPolicyTest_gdkp4ne.ngo.ps1
+24.12.2026 10:51:58 | Sysmon ID 3  | Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe | DestinationIp: 192.0.2.100 | DestinationPort: 4444
+24.12.2026 10:51:58 | Sysmon ID 3  | Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe | DestinationIp: 192.0.2.100 | DestinationPort: 4444
+24.12.2026 10:52:43 | Sysmon ID 1  | CommandLine: "C:\Windows\System32\schtasks.exe" /Create /TN SysUpdateCheck /SC ONCE /ST 23:59 /F /TR "powershell.exe -NoProfile -Command Start-Sleep -Seconds 3"   [создание задачи при выключенном аудите]
+24.12.2026 10:52:43 | Sysmon ID 1  | CommandLine: "C:\Windows\System32\schtasks.exe" /Run /TN SysUpdateCheck
+24.12.2026 10:52:43 | Sysmon ID 1  | CommandLine: "powershell.exe" -NoProfile -Command Start-Sleep -Seconds 3   [запуск по задаче]
+24.12.2026 10:52:48 | Sysmon ID 1  | CommandLine: "C:\Windows\System32\schtasks.exe" /Query /TN SysUpdateCheck /V /FO LIST
+24.12.2026 11:10:19 | Sysmon ID 1  | CommandLine: schtasks  /Create /TN "SysUpdateCheck" /SC ONCE /ST 23:59 /F /TR "powershell.exe -NoProfile -Command Start-Sleep -Seconds 3"   [пересоздание при включённом аудите]
+24.12.2026 11:10:19 | Sysmon ID 1  | CommandLine: schtasks  /Delete /TN "SysUpdateCheck" /F
+24.12.2026 11:10:19 | Security 4698| Создана задача, выполняемая по расписанию. Имя задачи: \SysUpdateCheck; Автор: WIN11\denis
+24.12.2026 11:10:19 | Sysmon ID 11 | TargetFilename: C:\Windows\System32\Tasks\SysUpdateCheck   [XML задачи]
+24.12.2026 11:23:33 | Sysmon ID 11 | TargetFilename: C:\Users\user\AppData\Roaming\sysupdate.dll   [реставрация артефакта аналитиком]
+24.12.2026 11:23:48 | Sysmon ID 11 | TargetFilename: C:\Users\user\AppData\Local\Temp\__PSScriptPolicyTest_tlrhz4vk.2cn.ps1
+
+Примечания:
+- Порядок Create/Delete в 11:10:19 в журнале виден как Create выше Delete (оба в одну секунду);
+  хронологически Delete предшествовал Create.
+- Событие 4698 отсутствует за первую регистрацию задачи (10:52:43): аудит был включён позже.
+- Полный экспорт сырых записей: Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'} -MaxEvents 200 | Select-Object TimeCreated, Id, @{n='Info';e={($_.Message -split "`n")[0..5] -join ' | '}} | Format-Table -AutoSize | Out-File "$env:USERPROFILE\Desktop\logs_extract.txt" -Encoding utf8
